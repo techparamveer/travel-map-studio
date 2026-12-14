@@ -18,10 +18,8 @@ float stars(float2 p,float w,float chance){
 }
 kernel void globe(texture2d<float> world [[texture(0)]],texture2d<float> eu [[texture(1)]],texture2d<float> us [[texture(2)]],texture2d<float> cl [[texture(3)]],texture2d<float> bath [[texture(4)]],texture2d<float> borders [[texture(5)]],texture2d<float,access::read> routes [[texture(6)]],texture2d<float,access::write> scene [[texture(7)]],texture2d<float,access::write> speed [[texture(8)]],constant float4 *p [[buffer(0)]],uint2 i [[thread_position_in_grid]]){
     float scale=p[3].w;
-    bool cinema=p[7].w>.5;
-    float orbit=p[7].x;
     float2 xy=(float2(i)+.5)/scale;
-    if(p[7].w<1.5 && abs(xy.y-960.)>465.){scene.write(float4(0),i);speed.write(float4(0),i);return;}
+    if(abs(xy.y-960.)>465.){scene.write(float4(0),i);speed.write(float4(0),i);return;}
     float2 uv=xy/float2(1080,1920);
     float4 eye=p[0];
     float r=eye.z;
@@ -84,64 +82,15 @@ kernel void globe(texture2d<float> world [[texture(0)]],texture2d<float> eu [[te
         float cloud2=cl.sample(wrap,wtc+float2(.00039,.00047),level(lod-.46)).r;
         float density=smoothstep(.005,.89,cloud)*mix(.865,.11,near);
         float shine=max(0.f,cloud-cloud2)*.55;
-        if(cinema){
-            // Two cloud decks at different scales and drift rates, self-shaded
-            // in the projected direction of sunlight.
-            float2 flow=float2(p[3].z*.00087,-.00032*p[3].z);
-            float2 wind=float2(cos(p[1].z-lonlat.x),sin(p[1].z-lonlat.x));
-            float2 cu=wtc*float2(3.,1.65)+float2(.187,.075)+flow;
-            cu.y=.42+.36*sin((cu.y-.42)*2.72);
-            float upper=cl.sample(wrap,cu,level(lod+.38)).r;
-            float lower=cl.sample(wrap,cu+.0019*wind,level(lod+.40)).r;
-            float cirrus=smoothstep(.29,.91,upper);
-            float relief=max(0.f,upper-lower);
-            float shadow=cl.sample(wrap,wtc+.0011*wind,level(lod+.08)).r;
-            c*=1.-(.19*shadow+.105*lower)*lit;
-            density=saturate(smoothstep(.015,.84,cloud)*mix(.914,.222,near)
-                  +cirrus*mix(.23,.20,near)*(1.-density));
-            shine+=.59*max(0.f,cloud-shadow)+.31*relief;
-        }
         c*=1.-smoothstep(.22,.93,cloud2)*mix(.31,.065,near);
         float3 clouds=(float3(.047,.068,.12)+float3(.93,.966,1.)*daylight*sunTint)*(1.+shine);
-        if(cinema){
-            clouds+=golden*float3(.27,.104,.044)*(.44+shine)+float3(.016,.022,.045)*(1.-lit);
-            clouds=mix(clouds,clouds*float3(1.,.90,.82),.33*orbit*lit);
-        }
         c=mix(c,clouds,density);
         float limb=powr(1.-z,2.65);
         float3 haze=float3(.074,.205,.42)*(.24+.69*lit)*(.34+.9*(1.-z));
         c=c*(1.-.26*limb)+haze*(.88-.49*near)+rim*(.55*limb+.43*exp(-z*10.));
         c+=golden*float3(.172,.048,.018)*(1.-.35*z);
         c+=float3(.68,.77,.78)*edge*(.18+.49*near);
-        if(cinema){
-            // Blend out the missing polar strip in the satellite mosaic.
-            float polar=smoothstep(80.,86.,ll.y);
-            float ice=cl.sample(wrap,n.xy*1.16+float2(.38,.42),level(2.)).r;
-            float3 polarCap=mix(float3(.068,.12,.235),float3(.85,.91,1.),lit)
-                            *(.75+.31*ice)+golden*float3(.25,.118,.065);
-            c=mix(c,polarCap,polar);
-            // Hold the city lights below the white of the type, everywhere
-            // on the close map. No local darkening or shadows around a label.
-            float y=dot(c,float3(.2126,.7152,.0722));
-            float delta=max(0.f,y-.235);
-            float rolled=min(y,.235)+.306*(1.-exp(-delta/.306));
-            c*=mix(1.,rolled/max(.0001f,y),near*.97);
-        }
         c=mix(c,sky,smoothstep(-1.1,1.1,(d-1.)*r*scale));
-    }
-    if(cinema && orbit>.001){
-        // Grazing sunlight catches the atmosphere as the camera clears Earth.
-        float3 localSun=transpose(mat)*sun;
-        float2 lightDir=normalize(localSun.xy);
-        float2 spot=a-lightDir*1.009;
-        float dist=length(spot);
-        float graze=orbit*smoothstep(.70,.99,length(localSun.xy));
-        float edgeGlow=exp(-abs(d-1.)*30.)*exp(-dist*3.2);
-        float scatter=.40*exp(-dist*5.4)+.59*exp(-dist*15.);
-        float flare=exp(-abs(spot.y)*165.)*exp(-abs(spot.x)*6.);
-        float3 amber=float3(1.,.59,.255);
-        c+=graze*(amber*(.43*edgeGlow+scatter)+float3(1.,.9,.67)*(.27*flare+1.5*exp(-dist*64.)));
-        c+=float3(.058,.149,.33)*exp(-abs(d-1.)*46.)*orbit;
     }
     float2 vv=(transpose(basis(p[3].xy))*n).xy*float2(1,-1);
     float2 next=p[2].xy+rot(vv*p[2].z,p[2].w);
@@ -150,7 +99,7 @@ kernel void globe(texture2d<float> world [[texture(0)]],texture2d<float> eu [[te
     float vign=smoothstep(.22,.72,length((uv-.5)*float2(.73,1.06)));
     c*=1.-.36*vign;
     c*=1.-.08*p[4].x;
-    if(!cinema)c*=1.-.36*p[4].x*exp(-powr(abs(xy.y-1307.)/74.,2.));
+    c*=1.-.36*p[4].x*exp(-powr(abs(xy.y-1307.)/74.,2.));
     float4 ink=routes.read(i);
     c=c*(1.-ink.a)+ink.rgb;
     scene.write(float4(c,1),i);
@@ -194,7 +143,7 @@ kernel void finish(texture2d<float> scene [[texture(0)]],texture2d<float,access:
     float2 dim=float2(1080,1920);
     float2 xy=(float2(i)+.5)/p[3].w;
     float grain=stock(xy);
-    if(p[7].w<1.5 && abs(xy.y-960.)>405.){
+    if(abs(xy.y-960.)>405.){
         float3 sheet=float3(126.,195.,235.)/255.;
         result.write(float4(sheet+grain*.83*float3(1.,.97,.91),1),i);
         return;
@@ -212,10 +161,7 @@ kernel void finish(texture2d<float> scene [[texture(0)]],texture2d<float,access:
         c+=scene.sample(lin,uv+mot*d/dim,level(0)).rgb*weight;den+=weight;
     }
     c/=den;
-    bool cinema=p[7].w>.5;
     float fog=p[5].x;
-    float veil=0.;
-    float3 sunlight=0.;
     if(fog>.001){
         float travel=p[5].y;
         float2 off=(uv-.5)*float2(.083,.22)*(1.05-.65*travel);
@@ -224,23 +170,7 @@ kernel void finish(texture2d<float> scene [[texture(0)]],texture2d<float,access:
         float b=cloud.sample(wrap,off*1.58+origin*1.25+float2(.245,.067),level(1.4)).r;
         float s=smoothstep(.07,.76,1.06*a+.68*b);
         float3 light=mix(float3(.51,.64,.785),float3(.97,.99,1.),s);
-        if(cinema){
-            // Wind moves the close bank much faster than the distant deck.
-            float2 dir=float2(p[5].w,-.24);
-            float2 bank=(uv-.5)*float2(.108,.18)*(.87-.37*travel)+
-                float2(p[5].z+.16,.315)+.087*dir*travel;
-            float dense=cloud.sample(wrap,bank,level(1.43)).r;
-            float shade=cloud.sample(wrap,bank+float2(.0022,.0027),level(1.75)).r;
-            float high=cloud.sample(wrap,bank*2.75+float2(.16,.35),level(1.25)).r;
-            float depth=smoothstep(.12,.93,dense+.28*high);
-            float edge=smoothstep(.08,.55,length((uv-.5)*float2(.92,1.9)));
-            float blueHour=saturate(1.-dot(c,float3(.21,.72,.07))*2.3);
-            float3 slate=mix(float3(.58,.70,.79),float3(.37,.51,.65),blueHour);
-            sunlight=mix(slate,float3(1.,.956,.87),saturate(.79*depth+.71*(dense-shade)+.12*s));
-            float cover=saturate(.68*depth+.65*s+.12*edge);
-            c=mix(c,sunlight,fog*cover*.92);
-            veil=fog*depth*mix(.033,.58,edge);
-        }else c=mix(c,light*p[6].xyz,fog*(.06+.89*s));
+        c=mix(c,light*p[6].xyz,fog*(.06+.89*s));
     }
     float film=0.;
     int ns=int(p[4].y);
@@ -282,20 +212,12 @@ kernel void finish(texture2d<float> scene [[texture(0)]],texture2d<float,access:
     float printStrength=.32+2.7*luma*(1.-luma);
     c=c*float3(.983,.979,.970)+float3(.013,.012,.012);
     c+=grain*mix(.92,1.14,film)*printStrength;
-    if(cinema){
-        float3 tone=c*(1.034-.034*c)+float3(-.004,.001,.012)*(1.-luma);
-        tone+=float3(.024,.006,-.010)*smoothstep(.38,1.,luma);
-        c=mix(c,tone,mix(.96,.29,film));
-        c=mix(c,sunlight,veil*film);
-    }else{
-        float bottom=exp(-powr(abs(xy.y-1306.)/57.,2.));
-        c*=1.-.33*p[4].x*bottom;
-        float side=1.-smoothstep(68.,122.,min(abs(xy.x-100.),abs(xy.x-966.)));
-        float band=exp(-powr(abs(xy.y-960.)/56.,2.));
-        c*=1.-side*band*.40;
-    }
+    float bottom=exp(-powr(abs(xy.y-1306.)/57.,2.));
+    c*=1.-.33*p[4].x*bottom;
+    float side=1.-smoothstep(68.,122.,min(abs(xy.x-100.),abs(xy.x-966.)));
+    float band=exp(-powr(abs(xy.y-960.)/56.,2.));
+    c*=1.-side*band*.40;
     float4 words=hud.read(i);
     c=c*(1.-words.a)+words.rgb;
-    if(cinema)c=mix(c,float3(.009,.019,.044)+grain*.12,p[7].y);
     result.write(float4(c,1),i);
 }
