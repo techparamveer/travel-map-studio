@@ -20,3 +20,15 @@ render: work/globe.dylib
 .PHONY: portrait
 portrait: work/globe.dylib
 	$(PY) work/bounce18.py
+
+.PHONY: studies demo test
+studies:
+	./tools/worktrees.sh
+
+demo:
+	@mkdir -p .local
+	$(PY) work/photos.py --library demo scan --demo --tags > .local/demo.json
+	@echo "Open .local/photos/demo/index.html to make a selection."
+
+test:
+	$(PY) -m unittest discover -s tests -v

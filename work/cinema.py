@@ -98,7 +98,7 @@ class Cinema(Cut):
         e.hud.fill(0)
         sc=e.scale
         for site in dict.fromkeys(self.sites[:j+1]):
-            point = proj(journey[site].at)
+            point = proj(getattr(self, 'places', journey)[site].at)
             margin=-12 if self.full_bleed else 544
             if not (-12<point[0]<1092 and margin<point[1]<1921-margin):continue
             active=site==self.sites[j]

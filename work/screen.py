@@ -7,7 +7,7 @@ os.chdir(Path(__file__).parent)
 cv2.setNumThreads(2)
 sizes=json.load(open('art/sizes.json')) if Path('art/sizes.json').exists() else {}
 class Engine:
-    def __init__(self,scale,photos=True,*,photo_keys=None):
+    def __init__(self,scale,photos=True,*,photo_keys=None,photo_dir=None):
         if not all((Path('art')/(k+'.bin')).exists() for k in ['world','bathy','america','europe','borders','clouds']):
             import subprocess
             for s in ['textures.py','cloud.py']:subprocess.run([sys.executable,s],check=True)
@@ -20,9 +20,14 @@ class Engine:
         if set(self.photolist) & (BLOCKED | REMOVED_STOP_PHOTOS):
             raise ValueError("This historical cut includes excluded photos. Use bounce18 or Avalon.")
 
-        assert self.app.setup(self.w,self.h,max(len(self.photolist),2))
+        if not self.app.setup(self.w,self.h,max(len(self.photolist),2)):
+            raise RuntimeError('Failed to initialize Metal. Check the GPU and the Earth textures.')
         for i,k in enumerate(self.photolist):
-            data=cv2.cvtColor(cv2.imread(globals().get('FOLDER','graded')+'/'+k+'.jpg'),cv2.COLOR_BGR2RGBA)
+            file = Path(photo_dir or globals().get('FOLDER','graded')) / (k+'.jpg')
+            image = cv2.imread(str(file))
+            if image is None:
+                raise ValueError(f'Cannot read {file}')
+            data = cv2.cvtColor(image,cv2.COLOR_BGR2RGBA)
             if data.shape != (1280,1280,4):
                 raise ValueError(f"Invalid texture dimensions for {k}")
             self.app.upload(i,data.ctypes.data,len(self.photolist))

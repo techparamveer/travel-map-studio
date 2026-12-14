@@ -120,7 +120,7 @@ class SplitTitle(Journey40):
         white = (255, 255, 255)
         color = tuple(round(c) for c in mix(v(white), v([255,185,202]), join))
         size = round(mix(72., 35., split) + (11. if self.full_bleed else 0.)*join)
-        left, right = 'my 2026', 'travel map'
+        left, right = getattr(self, 'left_title', 'my 2026'), 'travel map'
         w = sum(art(s, size, -.044, 0, color, sc, False)[1]/sc for s in (left, right))
         centered = (1080. - w - .249*size)/2
         x = mix(centered, 34. if self.full_bleed else 40., split*(1.-join))
@@ -128,7 +128,7 @@ class SplitTitle(Journey40):
         y = mix(960., 327. if self.full_bleed else 1280., ramp(phase, -.28, 1.16))
         for word, at, side in ((left, x, 'left'), (right, 1080.-x, 'right')):
             text(e.hud, sc, word, at, y, size, 1., side, -.044, 0, color, outline=False)
-        text(e.hud, sc, journey[self.sites[j]].caption, 540, 1390 if self.full_bleed else 1306,
+        text(e.hud, sc, getattr(self, 'places', journey)[self.sites[j]].caption, 540, 1390 if self.full_bleed else 1306,
              54 if self.full_bleed else 44, self.label_opacity(t), 'center', -.035, 1,
              white, outline=False)
 
