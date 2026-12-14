@@ -1,0 +1,7 @@
+numpy==2.5.5
+opencv-python-headless==5.1.0.95
+pillow==13.0.0
+pillow-heif==1.9.0
+scipy==1.18.1
+pyshp==3.1.14
+pymobiledevice3==11.76.0
