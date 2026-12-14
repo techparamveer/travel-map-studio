@@ -9,7 +9,8 @@ __pycache__/
 .cache/
 dist/
 build/
-*.db*
+*.db
+*.db-*
 *.sqlite*
 /*.mp4
 /exports/
