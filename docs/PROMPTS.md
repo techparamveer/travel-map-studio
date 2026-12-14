@@ -4,6 +4,17 @@ These are the 49 user messages from the travel map project, preserved with their
 
 See [the editing guide](LEARNING.md) to compare these requests with the saved stages and try narrower follow-ups.
 
+| Prompts | Subject |
+| --- | --- |
+| [01–09](#01) | Reference, lighting, phone motion and photo cards |
+| [10–16](#10) | Framing, borderless images and simpler captions |
+| [17–27](#17) | Photo exclusions, grain, timing and UK departure |
+| [28–30](#28) | Feedback, collaboration and a longer closing shot |
+| [31–38](#31) | Music, beat matching, camera stability and replacements |
+| [39–42](#39) | Duration, flight pacing, split title and stepped reveal |
+| [43–45](#43) | Stop removal, Avalon and final aspect ratio |
+| [46–49](#46) | Private archive, phone search and learning from worktrees |
+
 ## 01
 
 2026-12-13 19:31:24 UTC

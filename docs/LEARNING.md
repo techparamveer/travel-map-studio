@@ -1,6 +1,6 @@
 # Learning to direct a travel edit
 
-Read [the original prompts](PROMPTS.md) in order. They preserve the false starts as well as the decisions that stuck. The examples below are new practice prompts. They are interpretations of the saved scripts and exports, not transcripts of the assistant’s replies.
+Read [the original prompts](PROMPTS.md) in order. They preserve the false starts as well as the decisions that stuck. The examples below are new practice prompts. They interpret the saved scripts and exports.
 
 ## Compare the three stages
 
