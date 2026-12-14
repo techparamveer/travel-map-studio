@@ -15,4 +15,8 @@ earth: work/globe.dylib
 	shasum -a 256 -c docs/earth.sha256
 
 render: work/globe.dylib
+	$(PY) work/avalon.py
+
+.PHONY: portrait
+portrait: work/globe.dylib
 	$(PY) work/bounce18.py
